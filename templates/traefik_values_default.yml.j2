@@ -1,5 +1,5 @@
 # All possible Helm chart values here can be found at:
-# https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml
+# https://github.com/traefik/traefik-helm-chart/blob/v43.2.0/traefik/values.yaml
 
 # IMPORTANT: The value "v2" is only meant to be used when you
 # migrate from Traefik v2 to v3! This snippet in the static configuration
@@ -14,7 +14,7 @@ core:
 image:
   registry: docker.io
   repository: traefik
-  tag: "3.7.16"
+  tag: "3.8.2"
   pullPolicy: IfNotPresent
 
 # These arguments are passed to Traefik's binary. For all options see:
@@ -81,7 +81,7 @@ ports:
   # on-premise solutions with no further loadbalancer.
   #
   # The web and websecure entry points leave http.encodedCharacters unset.
-  # Traefik 3.7 allows encoded reserved characters in request paths by
+  # Traefik allows encoded reserved characters in request paths by
   # default and logs a warning about backends that may interpret them
   # differently. This preserves compatibility; the warning is expected.
   # For stricter handling, set ports.web.http.encodedCharacters and
@@ -89,7 +89,7 @@ ports:
   # EncodedCharacters middleware on affected routes. Setting an
   # allowEncoded* option to false rejects matching paths with HTTP 400
   # and may break valid application URLs. See:
-  # https://doc.traefik.io/traefik/v3.7/reference/routing-configuration/http/middlewares/encodedcharacters/
+  # https://doc.traefik.io/traefik/v3.8/reference/routing-configuration/http/middlewares/encodedcharacters/
   web:
     port: 30080
     hostPort: 80
@@ -211,9 +211,8 @@ providers:
   kubernetesGateway:
     # Enable Traefik "Gateway" provider for Gateway API
     enabled: false
-    # Toggles support for the Experimental Channel resources (Gateway API
-    # release channels documentation). This option currently enables
-    # support for "TCPRoute" and "TLSRoute".
+    # Enables experimental listener filters. TCPRoute and TLSRoute work
+    # with the standard CRDs without this option.
     # If this setting is set to "true" please also set the Ansible variable
     # "traefik_gateway_api_crds" to "experimental"!
     experimentalChannel: false

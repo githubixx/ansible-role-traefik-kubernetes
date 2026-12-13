@@ -1,6 +1,6 @@
 ---
 # Helm chart version
-traefik_chart_version: "42.1.3"
+traefik_chart_version: "43.2.0"
 
 # Helm release name
 traefik_release_name: "traefik"
@@ -44,7 +44,7 @@ traefik_chart_values_directory: "{{ '~/traefik/helm' | expanduser }}"
 # By default the role does not pre-apply Traefik/Hub CRDs. Set to "true"
 # to install or update them before the Helm chart. Helm installs missing
 # chart CRDs on a fresh install, but does not upgrade existing CRDs. See:
-# https://github.com/traefik/traefik-helm-chart/tree/master/traefik/crds
+# https://github.com/traefik/traefik-helm-chart/tree/v43.2.0/traefik/crds
 # The following CRDs will be installed:
 #
 #   - accesscontrolpolicies.hub.traefik.io
@@ -75,8 +75,8 @@ traefik_chart_values_directory: "{{ '~/traefik/helm' | expanduser }}"
 #
 traefik_install_crds: false
 
-# Specifies which bundled Gateway API CRDs should be installed before the
-# chart. Since chart 40.2.0 Helm does not install Gateway API CRDs itself.
+# Specifies which bundled Gateway API v1.7.0 CRDs should be installed before
+# the chart. Since chart 40.2.0 Helm does not install Gateway API CRDs itself.
 #
 # By default this setting is "none" which means no Gateway API CRDs will
 # be installed.
@@ -104,8 +104,10 @@ traefik_install_crds: false
 # experimental fields), plus these experimental CRDs. Their schemas may
 # change or be removed in future releases:
 #
+#   - xbackends.gateway.networking.x-k8s.io
 #   - xbackendtrafficpolicies.gateway.networking.x-k8s.io
 #   - xmeshes.gateway.networking.x-k8s.io
+#   - xtelemetrypolicies.gateway.networking.x-k8s.io
 #
 traefik_gateway_api_crds: "none"
 
