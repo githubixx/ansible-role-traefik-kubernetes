@@ -1,24 +1,52 @@
 # Changelog
 
+## 13.0.0+43.2.0
+
+- **UPDATE**
+
+  - Upgrade the [Helm chart](https://github.com/traefik/traefik-helm-chart/compare/v42.1.3...v43.2.0) from `42.1.3` to `43.2.0`.
+  - Pin [Traefik Proxy](https://github.com/traefik/traefik/compare/v3.7.16...v3.8.2) to `3.8.2` (previously `3.7.16`), including upstream security fixes.
+  - Refresh the bundled Traefik Proxy and Hub CRDs from chart `43.2.0`. The Proxy schemas add TLS options for `ServersTransport` and `ServersTransportTCP`, route-level timeouts, Tap and buffering controls, and streamed mirroring.
+  - Update the [Gateway API](https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.7.0) standard and experimental bundles from `v1.6.1` to `v1.7.0`. The experimental bundle adds `XBackend` and `XTelemetryPolicy`. The role still installs only CRDs, not the [upstream safe-upgrade admission policy and binding](https://github.com/kubernetes-sigs/gateway-api/blob/v1.7.0/config/crd/standard/gateway.networking.k8s.io_vap_safeupgrades.yaml), which guard against downgrades and switching from standard to experimental CRDs.
+
+- **FIXES**
+
+  - Ensure the Helm repository is configured on the delegated host without looking up an installed release, avoiding the `helm_info` deprecation warning for `status.values`.
+
+- **UPGRADE NOTES**
+
+  - **Requirements and image:** Kubernetes `1.30+` is still required. Chart 43.x requires Traefik `3.7.0+` or Hub `3.21.0+`. If you use a custom Proxy values template, set `image.tag: "3.8.2"` to match the role. Helm warns about this override because chart `43.2.0` defaults to Proxy `3.8.1`.
+  - **Traefik and Hub CRDs:** Update existing CRDs before the Helm upgrade. Set `traefik_install_crds: true` to let the role apply them, or update them separately if you manage them outside the role. Helm does not upgrade existing CRDs.
+  - **Gateway API CRDs:** If you use this provider, install `v1.7.0` CRDs before upgrading Proxy and change `TCPRoute` manifests to `gateway.networking.k8s.io/v1`. Existing `TCPRoute` objects are preserved. Keep `traefik_gateway_api_crds` set to your existing channel to let the role update the CRDs, or upgrade them separately if it is set to `none`. `TCPRoute` no longer needs `experimentalChannel`; enable it with the experimental CRDs if you use listener filters.
+  - **Gateway API configuration:** Replace `providers.kubernetesGateway.labelSelector` with `gatewayClass` if you select a `GatewayClass`; Traefik rejects configurations that set both. HTTPS listeners now have their own TLS options and no longer inherit the default `TLSOption`. Check for conflicts if another provider serves the same hostname on the same entry point. Routes are now isolated to their matching listener. If you manage RBAC outside the chart, add permissions for `ListenerSet` and `ClusterTrustBundle` as described in the migration guide.
+  - **Custom chart values and Pod selectors:** Replace Pod selectors that use `helm.sh/chart` with `app.kubernetes.io/name` and `app.kubernetes.io/instance`. Set only one of `minAvailable` and `maxUnavailable` in a `PodDisruptionBudget`. `ports.<name>.hostIP` affects entry point and probe binding only with `hostNetwork` enabled. The `web` and `websecure` entry points now accept requests for 5 seconds after SIGTERM; set `ports.<name>.transport.lifeCycle.requestAcceptGraceTimeout` to `0` on both to retain the previous behavior.
+  - **Cross-provider references:** On the Kubernetes Ingress, CRD, and Gateway API providers, leaving `crossProviderNamespaces` unset allows cross-provider references, while explicitly setting it to an empty list denies them. The chart omits empty lists from its generated arguments. To deny all such references, use `additionalArguments` with an explicit empty value, for example `--providers.kubernetescrd.crossProviderNamespaces=`.
+  - **HTTP request handling:** Check applications that send more than 500 header values in an HTTP/1 or HTTP/2 request, use `BasicAuth` passwords longer than 1024 bytes, or rely on dot or empty path segments with path parameters when path sanitization is enabled. Traefik now rejects requests exceeding the header or password limits and normalizes those path segments. Adjust `ports.<name>.http.maxHeaderValueCount` if you need a different header limit.
+  - **Backend TLS:** Replace the deprecated `peerCertURI` with `peerCertSANs`. Check that backends satisfy `minVersion` on HTTP `ServersTransport` resources even when `maxVersion` is unset: Traefik `3.8.2` now enforces it. Invalid TLS options fall back to the default TLS configuration unless you enable `core.strictHTTPServersTransport` (via `additionalArguments` with this chart). Traefik may warn about TLS settings that allow connections without post-quantum key exchange, including the defaults; this role does not force TLS 1.3 or post-quantum-only key exchange.
+  - For other provider-specific changes, see the [Traefik v3.8 migration guide](https://doc.traefik.io/traefik/v3.8/migrate/v3/).
+
+- **MOLECULE**
+
+  - Verify the Proxy image, Gateway API bundle version and served `TCPRoute` API, and the updated `ServersTransport` schema in Molecule.
+
 ## 12.0.1+42.1.3
 
-### Fixes
-
-- Pin the Galaxy release workflow to Python 3.13 and Ansible Core 2.19 to avoid incompatible Python releases.
+- **FIXES**
+  - Pin the Galaxy release workflow to Python 3.13 and Ansible Core 2.19 to avoid incompatible Python releases.
 
 ## 12.0.0+42.1.3
 
-### Upgrade notes
+- **NOTES**
 
-- [Helm chart v42.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v42.0.0) requires Kubernetes 1.30 or newer.
-- [Traefik v3.7.15](https://doc.traefik.io/traefik/v3.7/migrate/v3/#v3715) rejects all HTTP CONNECT requests with status 501 before routing, including HTTP/2 and HTTP/3. These requests do not appear in access logs; use a TCP router to expose a forward proxy.
-- [Traefik v3.7.16](https://doc.traefik.io/traefik/v3.7/migrate/v3/#v3716) displays references rather than secret values for Kubernetes CRD middleware secrets in the API, dashboard, and support dumps. Middleware behavior is unchanged.
+  - [Helm chart v42.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v42.0.0) requires Kubernetes 1.30 or newer.
+  - [Traefik v3.7.15](https://doc.traefik.io/traefik/v3.7/migrate/v3/#v3715) rejects all HTTP CONNECT requests with status 501 before routing, including HTTP/2 and HTTP/3. These requests do not appear in access logs; use a TCP router to expose a forward proxy.
+  - [Traefik v3.7.16](https://doc.traefik.io/traefik/v3.7/migrate/v3/#v3716) displays references rather than secret values for Kubernetes CRD middleware secrets in the API, dashboard, and support dumps. Middleware behavior is unchanged.
 
-### Changes
+- **UPDATE**
 
-- Update the Helm chart from `41.6.0` to `42.1.3` and Traefik from `3.7.13` to `3.7.16`, including upstream security fixes.
-- Molecule: use the execution user's kubeconfig for all CoreDNS role tasks, including Helm plugin discovery.
-- Molecule: install Traefik by default so a plain converge prepares the scenario for verification.
+  - Update the Helm chart from `41.6.0` to `42.1.3` and Traefik from `3.7.13` to `3.7.16`, including upstream security fixes.
+  - Molecule: use the execution user's kubeconfig for all CoreDNS role tasks, including Helm plugin discovery.
+  - Molecule: install Traefik by default so a plain converge prepares the scenario for verification.
 
 ## 11.0.0+41.6.0
 

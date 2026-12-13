@@ -116,7 +116,7 @@
     - name: Verify Traefik image, ports, logging and header handling
       ansible.builtin.assert:
         that:
-          - traefik__container.image == "docker.io/traefik:3.7.16"
+          - traefik__container.image == "docker.io/traefik:3.8.2"
           - (traefik__container.ports | selectattr('name', 'equalto', 'web') | map(attribute='hostPort') | first) == 80
           - (traefik__container.ports | selectattr('name', 'equalto', 'websecure') | map(attribute='hostPort') | first) == 443
           - "'--accesslog=true' in traefik__container.args"
@@ -141,9 +141,16 @@
           - "'ingressroutes.traefik.io' in traefik__crd_names"
           - "'gatewayclasses.gateway.networking.k8s.io' in traefik__crd_names"
           - "'httproutes.gateway.networking.k8s.io' in traefik__crd_names"
-          - "'tcproutes.gateway.networking.k8s.io' in traefik__crd_names"
+          - traefik__tcproute_crd.metadata.annotations['gateway.networking.k8s.io/bundle-version'] == 'v1.7.0'
+          - traefik__tcproute_crd.spec.versions | selectattr('served') | map(attribute='name') | list == ['v1']
+          - "'curvePreferences' in traefik__serverstransport_fields"
       vars:
         traefik__crd_names: "{{ traefik__crd_info.resources | map(attribute='metadata.name') | list }}"
+        traefik__tcproute_crd: >-
+          {{ traefik__crd_info.resources | selectattr('metadata.name', 'equalto', 'tcproutes.gateway.networking.k8s.io') | first }}
+        traefik__serverstransport_crd: >-
+          {{ traefik__crd_info.resources | selectattr('metadata.name', 'equalto', 'serverstransports.traefik.io') | first }}
+        traefik__serverstransport_fields: "{{ traefik__serverstransport_crd.spec.versions[0].schema.openAPIV3Schema.properties.spec.properties }}"
 
     - name: Create test namespace
       kubernetes.core.k8s:

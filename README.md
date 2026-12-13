@@ -29,7 +29,7 @@ A properly configured `KUBECONFIG` is also needed (which is located at `${HOME}/
 
 Additionally the Ansible `kubernetes.core` collection needs to be installed. This can be done by using the `collections.yml` file included in this role: `ansible-galaxy install -r collections.yml`.
 
-Helm chart 42.1.3 requires Kubernetes 1.30 or newer.
+Helm chart 43.2.0 requires Kubernetes 1.30 or newer.
 
 And of course you need a Kubernetes Cluster ;-)
 
@@ -40,6 +40,18 @@ And of course you need a Kubernetes Cluster ;-)
 See full [CHANGELOG.md](https://github.com/githubixx/ansible-role-traefik-kubernetes/blob/master/CHANGELOG.md)
 
 **Recent changes:**
+
+## 13.0.0+43.2.0
+
+- **UPDATE**
+  - Upgrade Helm chart `42.1.3` to `43.2.0` and pin Traefik Proxy to `3.8.2`.
+  - Refresh the bundled Traefik Proxy and Hub CRDs and update both Gateway API channels to `v1.7.0`.
+
+- **UPGRADE NOTES**
+  - Update existing Traefik Proxy and Hub CRDs before the Helm upgrade. Use `traefik_install_crds: true` or update the CRDs separately if you manage them outside the role.
+  - If you use the Gateway API provider, update its CRDs to `v1.7.0` before upgrading and change `TCPRoute` manifests to `gateway.networking.k8s.io/v1`.
+  - See the [full upgrade notes](./CHANGELOG.md#13004320) for the custom image pin, chart values and Pod selectors, Gateway API listener changes, and backend TLS checks.
+  - For more information on Traefik v3.8 release see [Traefik Proxy 3.8 "Salers" - A New Orbit for Plugins](https://traefik.io/blog/announcing-traefik-proxy-v3-8) blog post.
 
 ## 12.0.0+42.1.3
 
@@ -110,158 +122,11 @@ Review the [Traefik v3.7 migration notes](https://doc.traefik.io/traefik/v3.7/mi
 - Molecule: add more tests to `verify.yml` / update `molecule.yml`
 - Molecule: install CoreDNS with `githubixx.coredns` and use Quad9 DNS-over-TLS forwarding
 
-## 10.0.0+39.0.2
-
-### Important notes for Traefik Helm chart v39.0.2
-
-This update contains a major Traefik Helm chart upgrade from v37.1.1 to v39.0.2. Please check [Traefik Proxy Helm Chart](https://github.com/traefik/traefik-helm-chart/releases) for potentially breaking changes.
-
-#### v38.0.0
-
-- [Traefik Helm chart v38.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v38.0.0)
-  - **CRDs must be upgraded before the chart upgrade.** (handled by this role by default)
-  - Traefik v3.6.4 introduced request path encoded character hardening options and changed behavior. See [Traefik migration notes v3.6.4](https://doc.traefik.io/traefik/v3.6/migrate/v3/#v364).
-  - `kubernetesIngressNginx` provider settings were aligned with upstream syntax and required RBAC updates.
-
-#### v39.0.0
-
-- [Traefik Helm chart v39.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v39.0.0)
-  - **Schema validation is now enforced**. Unknown or no longer supported values will fail rendering/installation.
-  - **Breaking:** EntryPoint HTTP options require explicit `http` nesting under `ports` (see [PR 1603 - entrypoints http options](https://github.com/traefik/traefik-helm-chart/pull/1603)).
-  - Encoded character defaults changed with Traefik v3.6.7+ (now allow by default unless explicitly restricted).
-  - For Traefik Hub users: this chart supports Hub v3.19.0+.
-
-### Important upgrade notes for Traefik v3.5.2 to v3.6.9
-
-- [Traefik v3.6.0 upgrade notes](https://doc.traefik.io/traefik/v3.6/migrate/v3/#v360)
-  - Gateway API provider supports Gateway API v1.4.0; Gateway API CRDs should be updated accordingly.
-- [Traefik v3.6.2 upgrade notes](https://doc.traefik.io/traefik/v3.6/migrate/v3/#v362)
-  - KubernetesIngressNGINX provider is no longer experimental. The related experimental flag is deprecated.
-- [Traefik v3.6.4 upgrade notes](https://doc.traefik.io/traefik/v3.6/migrate/v3/#v364)
-  - Encoded character path handling changed for security reasons.
-- [Traefik v3.6.7 upgrade notes](https://doc.traefik.io/traefik/v3.6/migrate/v3/#v367)
-  - Encoded character options became opt-in hardening (`true` by default).
-- [Traefik v3.6.8 upgrade notes](https://doc.traefik.io/traefik/v3.6/migrate/v3/#v368)
-  - Healthcheck request path validation was tightened (must be relative URL).
-- [Traefik v3.6.9 upgrade notes](https://doc.traefik.io/traefik/v3.6/migrate/v3/#v369)
-  - `ForwardAuth` added `maxResponseBodySize`; using it with Kubernetes CRDs requires updated Traefik CRDs.
-
-### Other changes in 10.0.0+39.0.2
-
-- update Traefik from version `3.5.2` to `3.6.9`
-- update Traefik Helm chart from version `37.1.1` to `39.0.2`
-- update bundled Traefik and Hub CRDs to chart `v39.0.2`
-- update bundled Gateway API CRDs from `v1.3.0` to `v1.4.0`
-  - standard channel now also includes `backendtlspolicies.gateway.networking.k8s.io`
-  - experimental channel now also includes `xmeshes.gateway.networking.x-k8s.io`
-- remove bundled `apiaccesses.hub.traefik.io` CRD to match upstream chart CRD set
-- add optional Knative Serving CRD installation (`traefik_knative_crds: "serving"`)
-- as mentioned above EntryPoint HTTP options require explicit `http` nesting under `ports`. E.g.:
-
-  ```yaml
-  websecure:
-    port: 30443
-    hostPort: 443
-    expose:
-      default: true
-    protocol: TCP
-    tls:
-      enabled: true
-  ```
-
-  becomes
-
-  ```yaml
-  websecure:
-    port: 30443
-    hostPort: 443
-    expose:
-      default: true
-    protocol: TCP
-    http:
-      tls:
-        enabled: true
-  ```
-
-## 9.0.0+37.1.1
-
-### Important notes for Traefik Helm chart v37.1.1
-
-This update contains a rather big update of the Traefik Helm chart from v33.2.1 to v37.1.1. Please check [Traefik Proxy Helm Chart](https://github.com/traefik/traefik-helm-chart/releases) for potential breaking changes. The following topics mentions changes to this Ansible role because of changes in the Traefik Helm Chart, mentions potential critical changes and contains links to the release pages. If you want to make sure to not miss any changes please read the [Traefik v3 minor migrations](https://doc.traefik.io/traefik/migrate/v3/) page and the release notes!
-
-#### v34.0.0
-
-- [Traefik Helm chart v34.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v34.0.0)
-  - When using `namespaceOverride`, the label selector will be changed. On a production environment, it's recommended to deploy a new instance with the new version, switch the traffic to it and delete the previous one. See [PR 1290](https://github.com/traefik/traefik-helm-chart/pull/1290) for more information.
-  - `ports.x.redirectTo` has been refactored to be aligned with upstream syntax. See [PR 1301](https://github.com/traefik/traefik-helm-chart/pull/1301) for a complete before / after example.
-
-#### v35.0.0
-
-- [Traefik Helm chart v35.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v35.0.0)
-  - This release has been marked as major as it might [modify service and deployment port names](https://github.com/traefik/traefik-helm-chart/pull/1363) (if they use uppercase characters or are longer than 15 characters). Nevertheless, even in these cases, it should not impact the availability of your endpoints.
-  - If you're a Traefik-Hub user read [v35.1.0 changelog](https://github.com/traefik/traefik-helm-chart/releases/tag/v35.1.0)
-
-#### v36.0.0
-
-- [Traefik Helm chart v36.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v36.0.0)
-
-  - There was a change [fix(Traefik Proxy)!: strict opt-in on data collection](https://github.com/traefik/traefik-helm-chart/pull/1436). That means in [templates/traefik_values_default.yml.j2](https://github.com/githubixx/ansible-role-traefik-kubernetes/blob/ae50810f0c999e5b9472946c7fd86e7c4a3f963b/templates/traefik_values_default.yml.j2) a change was needed. The key `globalArguments` was replaced by `global` and the format now looks like this:
-
-    ```yaml
-    global:
-      checkNewVersion: false
-      sendAnonymousUsage: false
-    ```
-
-    Also see [Data Collection](https://doc.traefik.io/traefik/contributing/data-collection/) and [Traefik Helm chart v36.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v36.0.0)
-
-#### v37.0.0
-
-- [Traefik Helm chart v37.0.0](https://github.com/traefik/traefik-helm-chart/releases/tag/v37.0.0)
-  - feat(gateway-api)!: [support selector for namespace policy](https://github.com/traefik/traefik-helm-chart/pull/1465). The current helm chart only supports enabling the Gateway for the same namespace as the gateway API or all namespaces. This change gives more flexibility to specify allowed namespaces based on a selector.
-
-### Important upgrade notes for Traefik v3.2.3 to v3.5.2
-
-- [Traefik v3.2 to v3.3 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v32-to-v33)
-- [Traefik v3.3.4 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v334)
-- [Traefik v3.3.5 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v335)
-- [Traefik v3.3.6 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v336)
-  - Starting with v3.3.6, incoming request paths are now automatically cleaned before processing for security and consistency. The following path segments are now interpreted and collapsed:
-    - `/../` (parent directory references)
-    - `/./` (current directory references)
-    - Duplicate slash segments (`//`)
-    - **Example Risk:** Base64 data containing `/` characters can lead to unsafe routing when path sanitization is disabled and the data isn't URL-encoded.
-- [Traefik v3.3 to v3.4 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v33-to-v34)
-  - The `RoundRobin` strategy is deprecated but still supported (equivalent to `wrr`). It will be removed in the next major release. New Strategy Values: `wrr` (Weighted Round Robin) / `p2c` (Power of Two Choices)
-  - A new `rootCAs` option has been added to the `ServersTransport` and `ServersTransportTCP` CRDs. The `rootCAsSecrets` option (Secrets only) is still supported but deprecated. It will be removed in the next major release.
-  - In v3.4, rule syntax configuration options will be removed in the next major version. These options were transitional helpers for migrating from v2 to v3 syntax. Please ensure all router rules use v3 syntax before the next major release. Deprecated Options:
-    - `core.defaultRuleSyntax` (static configuration)
-    - `ruleSyntax` (router option)
-- [Traefik v3.4.1 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v341)
-  - Please read about [Request Path Normalization](https://doc.traefik.io/traefik/migrate/v3/#request-path-normalization) and [Reserved Character Handling in Routing](https://doc.traefik.io/traefik/migrate/v3/#reserved-character-handling-in-routing) behavior changes in v3.4.1!
-- [Traefik v3.4.5 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v345)
-  - Since v3.4.5, the MultiPath TCP support introduced with v3.4.2 has been removed.
-- [Traefik v3.5.0 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v350)
-- [Traefik v3.5.2 upgrade notes](https://doc.traefik.io/traefik/migrate/v3/#v352)
-  - Starting with v3.5.2, the `proxyProtocol` option for TCP LoadBalancer is deprecated. This option can now be configured at the `TCPServersTransport` level, please check out the [documentation](https://doc.traefik.io/traefik/reference/routing-configuration/tcp/serverstransport/) for more details.
-
-### Other changes in 9.0.0+37.1.1
-
-- update Traefik from version `3.2.3` to `3.5.2`
-- update Custom Resource Definitions (CRDs)
-- **IMPORTANT:** If you enabled Gateway API experimental channel and update from Gateway API v1.2.0 to v1.3.0 (available in this release), `backendlbpolicies.gateway.networking.k8s.io` is no longer provided. You might adjust your resources accordingly and delete the CustomResourceDefinition (CRD) afterwards. E.g. `kubectl delete customresourcedefinitions.apiextensions.k8s.io backendlbpolicies.gateway.networking.k8s.io`. **Recommendation**: Check your specific Gateway API implementation's documentation for current load balancing configuration options, as each implementation handles this differently for now.
-
-### Further reading
-
-- [Traefik Proxy v3.3 - Nectaire of the Gods](https://traefik.io/blog/traefik-proxy-v3-3-nectaire-of-the-gods)
-- [Traefik Proxy v3.4 - Chaource Is Ready to Serve](https://traefik.io/blog/traefik-proxy-3-4-chaource-is-ready-to-serve)
-- [Traefik Proxy v3.5 - Chabichou: A Delicate Masterpiece](https://traefik.io/blog/traefik-proxy-v3-5)
-
 ## Role Variables
 
 ```yaml
 # Helm chart version
-traefik_chart_version: "42.1.3"
+traefik_chart_version: "43.2.0"
 
 # Helm release name
 traefik_release_name: "traefik"
@@ -305,7 +170,7 @@ traefik_chart_values_directory: "{{ '~/traefik/helm' | expanduser }}"
 # By default the role does not pre-apply Traefik/Hub CRDs. Set to "true"
 # to install or update them before the Helm chart. Helm installs missing
 # chart CRDs on a fresh install, but does not upgrade existing CRDs. See:
-# https://github.com/traefik/traefik-helm-chart/tree/master/traefik/crds
+# https://github.com/traefik/traefik-helm-chart/tree/v43.2.0/traefik/crds
 # The following CRDs will be installed:
 #
 #   - accesscontrolpolicies.hub.traefik.io
@@ -336,8 +201,8 @@ traefik_chart_values_directory: "{{ '~/traefik/helm' | expanduser }}"
 #
 traefik_install_crds: false
 
-# Specifies which bundled Gateway API CRDs should be installed before the
-# chart. Since chart 40.2.0 Helm does not install Gateway API CRDs itself.
+# Specifies which bundled Gateway API v1.7.0 CRDs should be installed before
+# the chart. Since chart 40.2.0 Helm does not install Gateway API CRDs itself.
 #
 # By default this setting is "none" which means no Gateway API CRDs will
 # be installed.
@@ -365,8 +230,10 @@ traefik_install_crds: false
 # experimental fields), plus these experimental CRDs. Their schemas may
 # change or be removed in future releases:
 #
+#   - xbackends.gateway.networking.x-k8s.io
 #   - xbackendtrafficpolicies.gateway.networking.x-k8s.io
 #   - xmeshes.gateway.networking.x-k8s.io
+#   - xtelemetrypolicies.gateway.networking.x-k8s.io
 #
 traefik_gateway_api_crds: "none"
 
@@ -403,26 +270,26 @@ traefik_template_output_directory: "{{ '~/traefik/template' | expanduser }}"
 
 ## Usage
 
-The first thing to do is to check `templates/traefik_values_default.yml.j2`. This file contains the important values/settings for the Traefik Helm chart that are partly different to the default ones in the [upstream chart values](https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml). These are the default settings used:
+The first thing to do is to check `templates/traefik_values_default.yml.j2`. This file contains the important values/settings for the Traefik Helm chart that are partly different to the default ones in the [upstream chart values](https://github.com/traefik/traefik-helm-chart/blob/v43.2.0/traefik/values.yaml). These are the default settings used:
 
 ```yaml
 # All possible Helm chart values here can be found at:
-# https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml
+# https://github.com/traefik/traefik-helm-chart/blob/v43.2.0/traefik/values.yaml
 
 # IMPORTANT: The value "v2" is only meant to be used when you
 # migrate from Traefik v2 to v3! This snippet in the static configuration
 # makes the v2 format the default rule matchers syntax. If you do a fresh
 # install of Traefik this setting isn't needed. For more information see:
 # https://doc.traefik.io/traefik/migration/v2-to-v3/
-{% if traefik_default_path_matcher_syntax is defined and traefik_default_path_matcher_syntax == "v2" %}
+{% if traefik_default_path_matcher_syntax is defined %}
 core:
-  defaultRuleSyntax: v2
+  defaultRuleSyntax: {{ traefik_default_path_matcher_syntax }}
 {% endif %}
 
 image:
   registry: docker.io
   repository: traefik
-  tag: "3.7.16"
+  tag: "3.8.2"
   pullPolicy: IfNotPresent
 
 # These arguments are passed to Traefik's binary. For all options see:
@@ -474,7 +341,9 @@ ports:
     protocol: TCP
     expose:
       default: false
-  # Unsecured incoming HTTP traffic. If you uncomment "redirectTo: websecure"
+    http:
+      aliasHeadersStrategy: delete
+  # Unsecured incoming HTTP traffic. If you uncomment the "redirections" block
   # all traffic that arrives at this port will be redirected to "websecure"
   # entry point which means to the entry point that handles secure HTTPS traffic.
   # But be aware that this could be problematic for cert-manager.
@@ -491,6 +360,8 @@ ports:
     expose:
       default: true
     protocol: TCP
+    http:
+      aliasHeadersStrategy: delete
     #redirections:
     #  entryPoint:
     #    to: websecure
@@ -504,8 +375,14 @@ ports:
       default: true
     protocol: TCP
     http:
+      aliasHeadersStrategy: delete
       tls:
         enabled: true
+
+  # The chart enables metrics without exposing the entry point via a Service.
+  metrics:
+    http:
+      aliasHeadersStrategy: delete
 
 # When providers.kubernetesGateway.enabled, deploy a default gateway
 gateway:
@@ -597,9 +474,8 @@ providers:
   kubernetesGateway:
     # Enable Traefik "Gateway" provider for Gateway API
     enabled: false
-    # Toggles support for the Experimental Channel resources (Gateway API
-    # release channels documentation). This option currently enables
-    # support for "TCPRoute" and "TLSRoute".
+    # Enables experimental listener filters. TCPRoute and TLSRoute work
+    # with the standard CRDs without this option.
     # If this setting is set to "true" please also set the Ansible variable
     # "traefik_gateway_api_crds" to "experimental"!
     experimentalChannel: false
@@ -610,7 +486,7 @@ ingressClass:
   isDefaultClass: true
 ```
 
-But nothing is made in stone. To use your own values just create a file called `values.yml.j2` or `values.yaml.j2` and put it into the directory specified in `traefik_chart_values_directory` (which is `$HOME/traefik/helm` by default). Then this role will use that file to render the Helm values. You can use `templates/traefik_values_default.yml.j2` as a template or just start from scratch. As mentioned above you can modify all settings for the Helm chart that are different to the [upstream chart values](https://github.com/traefik/traefik-helm-chart/blob/master/traefik/values.yaml).
+But nothing is made in stone. To use your own values just create a file called `values.yml.j2` or `values.yaml.j2` and put it into the directory specified in `traefik_chart_values_directory` (which is `$HOME/traefik/helm` by default). Then this role will use that file to render the Helm values. You can use `templates/traefik_values_default.yml.j2` as a template or just start from scratch. As mentioned above you can modify all settings for the Helm chart that are different to the [upstream chart values](https://github.com/traefik/traefik-helm-chart/blob/v43.2.0/traefik/values.yaml).
 
 After the values file is in place and the `defaults/main.yml` values are checked the role can be installed. Most of the role's tasks are executed locally so to say as quite a few tasks need to communicate with the Kubernetes API server or executing [Helm](https://helm.sh/) commands.
 
